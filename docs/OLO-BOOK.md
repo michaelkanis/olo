@@ -305,13 +305,16 @@ olo_kit::run("olo.myapp", |app| {            // the main thread: the app's loope
 - `run(app_id, build)` starts the display thread, runs `build` on the
   app's looper and then that looper until the program ends (when its
   last window closes, unless `stay_resident()` or `background_app()`;
-  or `quit()`). A resident app with no windows appears in Deskbar’s
-  optional Background Applications widget. A service that calls
-  `background_app()` stays off that list. Its open windows still appear
-  with their workspace. `on_quit_requested(app, f)` handles Deskbar’s
-  Quit on the app’s looper. An app that refuses to close stays listed.
-  Once the looper ends, the entry disappears even if the process stays
-  alive to hold the clipboard.
+  or `quit()`). A resident app with no windows appears in Deskbar: with
+  the applications of the workspace shown, unless Preferences ▸
+  Deskbar ▸ Applications turns “Show applications with no windows”
+  off, or in the optional Background Applications widget while that is
+  added. A service that calls `background_app()` stays off that list.
+  Its open windows still appear with their workspace.
+  `on_quit_requested(app, f)` handles Deskbar’s Quit on the app’s
+  looper. An app that refuses to close stays listed. Once the looper
+  ends, the entry disappears even if the process stays alive to hold
+  the clipboard.
 - `open_window(options, build)` opens a window on **a looper of its
   own**: `build` runs there and makes its view. It returns a
   `WindowHandle<V>`, which any thread can use: `update(|v, cx| ..)`,

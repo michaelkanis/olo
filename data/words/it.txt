@@ -16114,6 +16114,9 @@ Mostra tutto
 Show All Tabs
 Mostra tutte le schede
 
+Show applications with no windows
+Mostra app senza finestre
+
 Show Archived
 Mostra archiviati
 

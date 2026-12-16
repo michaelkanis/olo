@@ -5346,6 +5346,7 @@ Show Agent Tree
 Show Agents
 Show All
 Show All Tabs
+Show applications with no windows
 Show Archived
 Show Archived Conversations
 Show Assistant

@@ -16057,6 +16057,9 @@ Show All
 Show All Tabs
 すべてのタブを表示
 
+Show applications with no windows
+ウィンドウのないアプリを表示
+
 Show Archived
 アーカイブ済みを表示
 

@@ -350,6 +350,12 @@ pub fn ui(ui: &mut Ui, st: &mut State) {
             let collapsed = ui.s.deskbar.others_collapsed;
             ui.check("Other workspaces’ applications start collapsed", collapsed, |s, v| s.deskbar.others_collapsed = v);
             ui.note("Each display’s Deskbar keeps the workspace that display shows open. Use the arrow beside another workspace to show or hide its applications.");
+            // (Tracker, and Mail with its window closed: listed with the
+            // workspace's applications, or in the Background Applications
+            // widget while it is added. No note: with one, the panel ran
+            // past the smallest screen.)
+            let listing = ui.s.deskbar.windowless_apps;
+            ui.check("Show applications with no windows", listing, |s, v| s.deskbar.windowless_apps = v);
         });
     });
     let right = ui.collect(|ui| match selected.and_then(|i| widgets.get(i)) {

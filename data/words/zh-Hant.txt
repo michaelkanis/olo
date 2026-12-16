@@ -16057,6 +16057,9 @@ Show All
 Show All Tabs
 顯示所有分頁
 
+Show applications with no windows
+顯示沒有視窗的應用程式
+
 Show Archived
 顯示已封存項目
 

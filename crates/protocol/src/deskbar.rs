@@ -51,6 +51,20 @@ pub struct DeskbarSettings {
     /// a given display is the one expanded by default"). Its key is the
     /// one the other displays' rows had: a box ticked stays ticked.
     pub others_collapsed: bool,
+    /// Whether Deskbar lists the running applications with no windows
+    /// open (Mail with its window closed, Tracker with only the desktop),
+    /// as BeOS's Deskbar listed every running application. On unless
+    /// turned off: when off, they are left out of Deskbar on every edge
+    /// and the Background Applications widget lists none; when on, they
+    /// show among the workspace's applications, or in the Background
+    /// Applications widget while that widget is added.
+    pub windowless_apps: bool,
+    /// True when a client that predates `windowless_apps` sent the whole
+    /// settings without it: app_server keeps its current choice then,
+    /// while an explicit false is kept.
+    #[doc(hidden)]
+    #[serde(skip)]
+    pub windowless_apps_omitted: OmittedFlag,
     /// The optional Background Applications widget. Keep the Running
     /// choice on the wire so an existing opt-in enables one widget and
     /// neither an absent key nor an explicit false enables it.
@@ -70,7 +84,17 @@ pub struct DeskbarSettings {
 
 impl Default for DeskbarSettings {
     fn default() -> Self {
-        DeskbarSettings { widgets: Vec::new(), unread_dots: true, folded: false, others_collapsed: false, running_group: false, running_group_omitted: OmittedFlag(false), place: Some(Spot::TopRight) }
+        DeskbarSettings {
+            widgets: Vec::new(),
+            unread_dots: true,
+            folded: false,
+            others_collapsed: false,
+            windowless_apps: true,
+            windowless_apps_omitted: OmittedFlag(false),
+            running_group: false,
+            running_group_omitted: OmittedFlag(false),
+            place: Some(Spot::TopRight),
+        }
     }
 }
 
@@ -83,13 +107,14 @@ impl<'de> Deserialize<'de> for DeskbarSettings {
             unread_dots: bool,
             folded: bool,
             others_collapsed: bool,
+            windowless_apps: Option<bool>,
             running_group: Option<bool>,
             place: Option<Spot>,
         }
         impl Default for Wire {
             fn default() -> Self {
                 let s = DeskbarSettings::default();
-                Self { widgets: s.widgets, unread_dots: s.unread_dots, folded: s.folded, others_collapsed: s.others_collapsed, running_group: None, place: None }
+                Self { widgets: s.widgets, unread_dots: s.unread_dots, folded: s.folded, others_collapsed: s.others_collapsed, windowless_apps: None, running_group: None, place: None }
             }
         }
         let w = Wire::deserialize(d)?;
@@ -98,6 +123,8 @@ impl<'de> Deserialize<'de> for DeskbarSettings {
             unread_dots: w.unread_dots,
             folded: w.folded,
             others_collapsed: w.others_collapsed,
+            windowless_apps: w.windowless_apps.unwrap_or(true),
+            windowless_apps_omitted: OmittedFlag(w.windowless_apps.is_none()),
             running_group: w.running_group.unwrap_or(false),
             running_group_omitted: OmittedFlag(w.running_group.is_none()),
             place: w.place,
@@ -179,7 +206,7 @@ impl DeskbarSettings {
     /// altogether leaves `place` as `None` so app_server preserves its current
     /// placement.
     pub(crate) fn deserialized_omitted() -> Self {
-        Self { place: None, running_group_omitted: OmittedFlag(true), ..Self::default() }
+        Self { place: None, windowless_apps_omitted: OmittedFlag(true), running_group_omitted: OmittedFlag(true), ..Self::default() }
     }
 
     /// Where it is: [`Self::place`], the top right if unsaid.

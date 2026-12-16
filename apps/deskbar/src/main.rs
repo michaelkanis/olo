@@ -547,6 +547,8 @@ struct Settings {
     /// Every workspace but the one its own display shows begins
     /// collapsed, in each display's Deskbar.
     others_collapsed: bool,
+    /// Whether the applications with no windows are listed.
+    windowless_apps: bool,
     /// Show Background below the workspaces or beside the tray.
     running_group: bool,
     /// Where it is on each display.
@@ -672,6 +674,12 @@ struct Deskbar {
     others_shown: std::collections::HashSet<String>,
     /// Announced apps, including those that stay open without a window.
     apps: Vec<olo_protocol::AppInfo>,
+    /// Whether Deskbar lists the applications with no windows
+    /// (`DeskbarSettings::windowless_apps`).
+    windowless_apps: bool,
+    /// Whether the Background Applications widget is added
+    /// (`DeskbarSettings::running_group`): they show there instead of
+    /// with the workspace's applications.
     running_group: bool,
     approval: approve::Status,
     approval_notes: Option<olo_kit::notify::Notifier>,
@@ -998,9 +1006,17 @@ impl Deskbar {
         teams
     }
 
-    /// Background Applications only. A window on any workspace or
-    /// display counts, including a minimized one.
+    /// The announced applications with no window open anywhere (Mail
+    /// with its window closed, Tracker with only the desktop), each a
+    /// team of no windows, in the order they started: BeOS's Deskbar
+    /// listed every running application that wasn't a background one,
+    /// with windows or none. A window on any workspace or display counts,
+    /// including a minimized one. None while Preferences ▸ Deskbar turns
+    /// them off (`DeskbarSettings::windowless_apps`).
     fn windowless_teams(&mut self) -> Vec<Team> {
+        if !self.windowless_apps {
+            return Vec::new();
+        }
         let mut ids: Vec<String> = Vec::new();
         for app in &self.apps {
             if !ids.contains(&app.app_id) && !self.windows.iter().any(|w| team_key(w) == app.app_id) {
@@ -1015,6 +1031,17 @@ impl Deskbar {
                 Team { key, name, icon, windows: Vec::new() }
             })
             .collect()
+    }
+
+    /// `teams` with the applications that have no window open, in their
+    /// place, while `windowless_apps` lists them with the workspace and
+    /// the Background Applications widget is not added.
+    fn listed_with_windowless(&self, mut teams: Vec<Team>, windowless: &[Team]) -> Vec<Team> {
+        if !self.running_group {
+            teams.extend(windowless.iter().cloned());
+            teams.sort_by_key(|t| self.place(&t.key));
+        }
+        teams
     }
 
     /// Keep each app in launch order as its windows open and close.
@@ -2157,6 +2184,7 @@ impl Deskbar {
                 self.unread_dots = s.unread_dots;
                 self.folded = s.folded && s.spot.can_fold();
                 self.others_collapsed = s.others_collapsed;
+                self.windowless_apps = s.windowless_apps;
                 self.running_group = s.running_group;
                 self.spot = s.spot;
                 self.glances.set(&s.widgets, &proxy);
@@ -2505,6 +2533,7 @@ fn settings_msg(settings: olo_protocol::Settings) -> Msg {
         unread_dots: settings.deskbar.unread_dots,
         folded: settings.deskbar.is_folded(),
         others_collapsed: settings.deskbar.others_collapsed,
+        windowless_apps: settings.deskbar.windowless_apps,
         running_group: settings.deskbar.running_group,
         spot: settings.deskbar.spot(),
         widgets: widgets_here(settings.deskbar.widgets),
@@ -3935,11 +3964,15 @@ impl Deskbar {
         // (On a row, all in one, at its end before the clock.)
         let rows = if row { 1 } else { items.div_ceil(fit) };
         let per_row = if row { items.max(1) } else { items.div_ceil(rows.max(1)).max(1) };
-        let row_teams = row.then(|| {
+        let row_teams = if row {
             let on = display.as_deref();
             let ws = self.showing(on);
-            (on, ws, self.teams(on, Some(ws)))
-        });
+            let teams = self.teams(on, Some(ws));
+            let windowless = self.windowless_teams();
+            Some((on, ws, self.listed_with_windowless(teams, &windowless)))
+        } else {
+            None
+        };
         let background = (row && self.running_group).then(|| f32::from(style::text_width(olo_kit::words::tr("Background"), style::PLAIN_SIZE, style::ui_font(FontWeight::NORMAL))).ceil());
         let (day, time) = status::clock_text(&self.clock);
         let mut text = ClockText::new(day, time);
@@ -4547,6 +4580,7 @@ impl Deskbar {
         } else {
             self.widget_rows(&mut d, olo_protocol::deskbar::Place::Top, TILE_H + tray_height(rows), pointer, view, &model)
         };
+        let windowless = self.windowless_teams();
         for on in self.displays_from(display.as_deref()) {
             let on = on.as_deref();
             let current = self.showing(on);
@@ -4555,6 +4589,10 @@ impl Deskbar {
             workspaces.dedup();
             for ws in workspaces {
                 let teams = self.teams(on, Some(ws));
+                // Those with no windows, as BeOS's Deskbar had them: with
+                // the workspace this bar's display shows (Background
+                // Applications lists them instead while it is added).
+                let teams = if on == display.as_deref() && ws == current { self.listed_with_windowless(teams, &windowless) } else { teams };
                 // Where every workspace but the one its display shows
                 // begins collapsed (Preferences ▸ Deskbar), the others are
                 // their heading, its arrow showing what's under it.
@@ -6007,6 +6045,7 @@ fn main() {
             over_tray: HashMap::new(),
             others_collapsed: false,
             apps: Vec::new(),
+            windowless_apps: true,
             running_group: false,
             others_shown: Default::default(),
             approval: approve::Status::default(),
@@ -6783,5 +6822,21 @@ mod tests {
             assert_eq!(msg.spot, spot);
             assert_eq!(msg.folded, spot == Spot::TopRight, "startup folded for {spot:?}");
         }
+    }
+
+    /// Deskbar takes the setting that hides applications with no windows
+    /// from app_server's Deskbar settings.
+    #[test]
+    fn deskbar_takes_the_windowless_apps_setting() {
+        let s: olo_protocol::Settings = serde_json::from_str(r#"{"deskbar":{"windowless_apps":false}}"#).unwrap();
+        let Msg::Settings(msg) = settings_msg(s) else {
+            panic!("expected Msg::Settings");
+        };
+        assert!(!msg.windowless_apps, "Deskbar did not take the setting to hide applications with no windows");
+        let default: olo_protocol::Settings = serde_json::from_str("{}").unwrap();
+        let Msg::Settings(msg) = settings_msg(default) else {
+            panic!("expected Msg::Settings");
+        };
+        assert!(msg.windowless_apps, "applications with no windows start listed");
     }
 }

@@ -1646,10 +1646,12 @@ the Book: a worker with progress, a child view, a drawing, a menu.)
   `proxy()` gives a thread a `Proxy` whose messages
   `message_handler(app, f)` takes on the app's looper;
   `stay_resident()` keeps it running after its last window closes.
-  Deskbar’s optional Background Applications widget lists it then.
-  `background_app()` keeps a service running off that list.
-  Deskbar’s Quit calls `on_quit_requested(app, f)` (see “Applications
-  with no windows”).
+  Deskbar lists it then: with the applications of the workspace shown,
+  unless Preferences ▸ Deskbar ▸ Applications turns “Show applications
+  with no windows” off, or in the optional Background Applications
+  widget while that is added. `background_app()` keeps a service
+  running off that list. Deskbar’s Quit calls `on_quit_requested(app,
+  f)` (see “Applications with no windows”).
   `on_upgrade(f)` and each window's `View::save_state` keep its state
   across an in-place upgrade
   (`restored_state` gives it back; see "In-place reload"), which is also
@@ -30561,11 +30563,15 @@ Deskbar listed it as DBDelve with its icon and the window menu said
 
 ### Applications with no windows (`roster`; Preferences ▸ Deskbar)
 
-By default Deskbar shows only apps with windows. This includes
-minimized windows. Tracker drawing the desktop alone does not count
-as an open window. PR #102 made that change for Tracker on the top
-and bottom edges. The same rule now applies to every app on every
-edge. The roster from #89 still lets people find apps they left running.
+By default Deskbar lists running apps with no windows open (Mail with
+its window closed, Tracker drawing only the desktop) among the
+workspace's apps, as BeOS's Deskbar did and #93 restored. Preferences ▸
+Deskbar ▸ Applications ▸ "Show applications with no windows" turns that
+off, so only apps with windows show on any edge, as PR #102 asked for
+Tracker on the top and bottom edges, and the Background Applications
+widget lists none. A minimized window still counts as open, and
+Tracker drawing the desktop alone does not. The roster from #89 lets
+people find and quit apps they left running.
 
 - **The roster.** A kit app that calls `olo_kit::stay_resident()`
   announces itself to app_server (`Request::Announce { app_id }`) on a
@@ -30607,6 +30613,21 @@ edge. The roster from #89 still lets people find apps they left running.
   polkit agent, Passwords, Token Pool, the portal, the palette, the
   emoji picker, Screenshot, the supervisor and Rescue. Their windows
   still show while they are open.
+- **Show applications with no windows.** Preferences ▸ Deskbar ▸
+  Applications ▸ "Show applications with no windows"
+  (`DeskbarSettings::windowless_apps`, on by default) lists the
+  running applications with no windows open (Mail with its window
+  closed, Tracker with only the desktop) among the applications of the
+  workspace each display shows, in the place they first had
+  (`order`, `place`), so closing Mail's window leaves its row where it
+  was. A row along the top or the bottom puts them among the
+  workspace's applications by their place in the list too. With the
+  box off they are left out of Deskbar on every edge, and the
+  Background Applications widget lists none. While the widget is added
+  (`running_group`), they show in it instead of with the workspace's
+  applications. An older client's whole-settings save that omits
+  `windowless_apps` keeps app_server's choice; an explicit false is
+  kept.
 - **Background Applications.** In Preferences ▸ Deskbar ▸ Widgets,
   choose Background Applications and click Add. A column shows a
   Background section below the workspaces. A row shows a Background
@@ -30619,7 +30640,9 @@ edge. The roster from #89 still lets people find apps they left running.
   `windowless_teams` checks all workspaces on all displays before
   listing an app, once, in launch order. Choose Mail to open its
   window. Close the last window and Mail returns to Background.
-  Removing the widget leaves every app running.
+  Removing the widget leaves every app running, and while "Show
+  applications with no windows" is on they return to the workspace
+  list.
 - **Upgrades.** The widget uses `DeskbarSettings::running_group`.
   An explicit Running choice enables it. Missing and false both start
   with the widget off. There is no second copy among the meter widgets,

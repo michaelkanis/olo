@@ -36,6 +36,11 @@ def check(lint, name):
         settings["deskbar"].update(place=spot, running_group=background)
         assert ask("set_settings", settings=settings)["type"] == "ok"
 
+    def windowless(show):
+        settings = ask("get_settings")["settings"]
+        settings["deskbar"]["windowless_apps"] = show
+        assert ask("set_settings", settings=settings)["type"] == "ok"
+
     def node(label, role="Button"):
         trees = lint["ask_app"](bar, {"tree": True}) or []
         return next((n for t in trees for n in t["nodes"] if n["role"] == role and n.get("name") == label), None)
@@ -52,7 +57,7 @@ def check(lint, name):
     wait("the desktop", lambda: any(a["pid"] == tracker for a in ask("list_apps")["apps"]))
     mail = run("mail", env=("OLO_MAIL_DEMO=1",))
     win = wait("Mail", lambda: node("Mail") and window(mail))
-    assert not node("Tracker") and not node("Background", "Heading"), "desktop alone put Tracker in the workspace"
+    assert node("Tracker") and not node("Background", "Heading"), "desktop alone hid Tracker from the workspace"
 
     place("top-right", True)
     heading = wait("Background", lambda: node("Background", "Heading"))
@@ -71,7 +76,11 @@ def check(lint, name):
     ts("key", 1)
     place("top", False)
     wait("the widget to disappear", lambda: not node("Background") and node("Olo"))
-    assert not node("Mail") and not node("Tracker")
+    wait("Mail and Tracker back in the workspace", lambda: node("Mail") and node("Tracker"))
+    windowless(False)
+    wait("applications with no windows hidden", lambda: not node("Mail") and not node("Tracker"))
+    windowless(True)
+    wait("applications with no windows back", lambda: node("Mail") and node("Tracker"))
     assert {mail, tracker} <= {a["pid"] for a in ask("list_apps")["apps"]}
 
     ts("click", 20, 15)

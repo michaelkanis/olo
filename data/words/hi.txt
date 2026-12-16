@@ -16114,6 +16114,9 @@ Show All
 Show All Tabs
 सभी टैब दिखाएँ
 
+Show applications with no windows
+बिना विंडो वाले ऐप दिखाएँ
+
 Show Archived
 संग्रहित दिखाएँ
 

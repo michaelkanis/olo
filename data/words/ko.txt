@@ -16057,6 +16057,9 @@ Show All
 Show All Tabs
 모든 탭 보기
 
+Show applications with no windows
+창이 없는 앱 표시
+
 Show Archived
 보관된 항목 표시
 

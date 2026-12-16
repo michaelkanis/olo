@@ -850,6 +850,12 @@ fn keep_omitted_rex_settings(settings: &mut Settings, current: &Settings) {
     if settings.deskbar.place.is_none() {
         settings.deskbar.place = Some(current.deskbar.spot());
     }
+    // Deskbar's windowless applications, from a client built before it
+    // could choose.
+    if settings.deskbar.windowless_apps_omitted.0 {
+        settings.deskbar.windowless_apps = current.deskbar.windowless_apps;
+        settings.deskbar.windowless_apps_omitted.0 = false;
+    }
     // Deskbar's Running group, from a client built before it could choose.
     if settings.deskbar.running_group_omitted.0 {
         settings.deskbar.running_group = current.deskbar.running_group;
@@ -4264,5 +4270,45 @@ mod settings_tests {
         let mut defaults = Settings::default();
         keep_omitted_rex_settings(&mut defaults, &current);
         assert!(!defaults.deskbar.running_group, "Defaults is an explicit false");
+    }
+
+    /// An older client's whole-settings save has no `windowless_apps`:
+    /// app_server keeps the choice it has, while a new client's explicit
+    /// false is honored and Defaults turns the rows back on.
+    #[test]
+    fn omitted_deskbar_windowless_apps_is_preserved_on_set_settings() {
+        use olo_protocol::Request;
+        let mut current = Settings::default();
+        current.deskbar.windowless_apps = false;
+        let mut old_wire = serde_json::to_value(&current).unwrap();
+        old_wire["deskbar"].as_object_mut().unwrap().remove("windowless_apps");
+        let Request::SetSettings { settings: mut incoming } = serde_json::from_value(serde_json::json!({ "type": "set_settings", "settings": old_wire })).unwrap() else {
+            panic!("expected SetSettings");
+        };
+        assert!(incoming.deskbar.windowless_apps_omitted.0 && incoming.deskbar.windowless_apps);
+        keep_omitted_rex_settings(&mut incoming, &current);
+        assert!(!incoming.deskbar.windowless_apps, "an older client's save turned applications with no windows back on");
+        assert!(!incoming.deskbar.windowless_apps_omitted.0);
+
+        let mut no_deskbar = serde_json::to_value(&current).unwrap();
+        no_deskbar.as_object_mut().unwrap().remove("deskbar");
+        let Request::SetSettings { settings: mut incoming } = serde_json::from_value(serde_json::json!({ "type": "set_settings", "settings": no_deskbar })).unwrap() else {
+            panic!("expected SetSettings");
+        };
+        keep_omitted_rex_settings(&mut incoming, &current);
+        assert!(!incoming.deskbar.windowless_apps, "an older client that sent no deskbar settings turned applications with no windows back on");
+
+        let mut explicit_false = serde_json::to_value(&Settings::default()).unwrap();
+        explicit_false["deskbar"]["windowless_apps"] = serde_json::json!(false);
+        let Request::SetSettings { settings: mut incoming } = serde_json::from_value(serde_json::json!({ "type": "set_settings", "settings": explicit_false })).unwrap() else {
+            panic!("expected SetSettings");
+        };
+        assert!(!incoming.deskbar.windowless_apps_omitted.0);
+        keep_omitted_rex_settings(&mut incoming, &current);
+        assert!(!incoming.deskbar.windowless_apps, "an explicit false was not honored");
+
+        let mut defaults = Settings::default();
+        keep_omitted_rex_settings(&mut defaults, &current);
+        assert!(defaults.deskbar.windowless_apps, "Defaults is an explicit true");
     }
 }

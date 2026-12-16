@@ -16114,6 +16114,9 @@ Alles tonen
 Show All Tabs
 Alle tabbladen tonen
 
+Show applications with no windows
+Apps zonder vensters tonen
+
 Show Archived
 Gearchiveerde tonen
 

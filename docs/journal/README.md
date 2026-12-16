@@ -6,6 +6,12 @@ Olo's visual evolution, newest first. Added with `tools/journal.py`
 
 ## 2026-12-16
 
+### Deskbar: show or hide applications with no windows
+
+*15:29* — Preferences ▸ Deskbar ▸ Applications has a Show applications with no windows check box, on by default. With it on, Tracker keeps its row with only the desktop open; off, applications with no windows are left out of Deskbar on every edge and Background Applications lists none. While the Background Applications widget is added, they show there instead. Above, the box is on; below, it is off. Open windows still show.
+
+![Deskbar: show or hide applications with no windows](2026-12-16/152950-deskbar-show-or-hide-applications-with-no-window.png)
+
 ### Open a folder from the O menu
 
 *11:16* — Choose Home, then Garden, to go straight to that folder in Tracker. Choose Open Home for your home folder. Both work with the widget off.

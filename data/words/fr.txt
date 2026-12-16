@@ -16114,6 +16114,9 @@ Tout afficher
 Show All Tabs
 Afficher tous les onglets
 
+Show applications with no windows
+Afficher les apps sans fenêtre
+
 Show Archived
 Afficher les archives
 

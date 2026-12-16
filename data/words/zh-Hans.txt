@@ -16057,6 +16057,9 @@ Show All
 Show All Tabs
 显示所有标签页
 
+Show applications with no windows
+显示没有窗口的应用
+
 Show Archived
 显示已归档项目
 
